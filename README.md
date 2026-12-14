@@ -167,9 +167,6 @@ It is wired into the CLI as `access`, and as an optional `--enrolled` nudge on `
 - There is no live enrolment integration, no logging/monitoring pipeline, no multi-turn memory and no multilingual support. `BUSINESS.md` §4-§5 describes the monitoring, audit, kill switch and shadow-mode plan.
 - The next two weeks should be a 200+ question evaluation from real anonymised tickets and a shadow-mode pilot; that replaces guesses with a real error rate.
 
-## Repository note
-
-`TODO(Aryan): the assignment asks for a public repository named intern-test-<first-name>; this one is Kintric-intern-test-Aryan. Rename it in GitHub Settings if you want to match exactly, or confirm the current name with Kintric. GitHub redirects the old URL.`
 
 The take-home PDF and the build guide are intentionally not in this repository.
 
