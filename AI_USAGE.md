@@ -41,7 +41,8 @@ The only human decisions recorded here are the Git author identity, the choice t
 
 ## 5. How I verified the AI's work
 
-- Ran `pytest -q`: 65 tests passed.
+- Ran `pytest -q`: 78 tests passed.
+- Ran the dashboard in a headless browser: question flow, offline toggle, access result and mobile layout all worked with no console errors.
 - Ran `python -m eval.run_eval --mode both`: offline 26/28 and LLM 19/28, both with zero false answers; committed the reports in `eval/results/`.
 - Ran the secret scan from the brief, confirmed `.env` is not tracked, and scanned the git history for key-like strings.
 - Ran a fresh-clone install and test to check the README instructions.

@@ -1,6 +1,6 @@
 # Kintric Course Assistant
 
-A small, safety-first assistant for the fictional **Data Literacy for Managers** course. It answers learner questions using only the six-section course guide, cites the section it used, and declines instead of guessing when the guide does not cover a question. It runs either with an OpenAI-compatible model (local Ollama, Groq, Gemini's compatible endpoint, or another provider) or in a deterministic retrieval-only mode.
+A small, safety-first assistant for the fictional **Data Literacy for Managers** course. It answers learner questions using only the six-section course guide, cites the section it used, and declines instead of guessing when the guide does not cover a question. It runs either with an OpenAI-compatible model (local Ollama, Groq, Gemini's compatible endpoint, or another provider) or in a deterministic retrieval-only mode, and includes a local browser dashboard.
 
 ```text
 $ python -m course_assistant ask "When are the live office hours?" --offline
@@ -83,6 +83,24 @@ python -m course_assistant ask "I need more time. Can I get an extension?" --off
 ```
 
 `--today` is injectable so demos and tests are deterministic. The tracker only appears when the question is about a deadline, access, an extension or expiry.
+
+## Dashboard
+
+The same assistant is available in a local browser UI:
+
+```bash
+python -m dashboard
+# open http://127.0.0.1:8000
+```
+
+The dashboard reuses the CLI pipeline, so the browser cannot bypass the guardrails, citation checks, or date arithmetic. It includes:
+
+- a question panel with citations, the answer source, and an **Offline mode** toggle for demos without a model;
+- the deterministic access-deadline checker;
+- the six guide sections, pinned to the `guide_hash`;
+- a **New chat** control and example questions.
+
+Questions are single-turn; **New chat** clears the browser view. The server binds to `127.0.0.1` by default and has no authentication. Keep it local, or put it behind your own auth/reverse proxy before exposing it. Use `--host 0.0.0.0` only when you intend to do that. Security headers and the local-only default are in `dashboard/app.py`.
 
 ## Evaluate
 
