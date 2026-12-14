@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Kintric Course Assistant</title>
+  <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="ambient ambient-a" aria-hidden="true"></div>
+  <div class="ambient ambient-b" aria-hidden="true"></div>
+
+  <div class="shell">
+    <header class="topbar">
+      <a class="brand" href="{{ url_for('index') }}" aria-label="Kintric Course Assistant home">
+        <span class="brand-mark" aria-hidden="true">K</span>
+        <span class="brand-copy">
+          <span class="brand-name">Kintric</span>
+          <span class="brand-sub">Course Assistant</span>
+        </span>
+      </a>
+
+      <div class="topbar-actions">
+        <span class="mode-pill {{ 'is-model' if llm_configured else 'is-offline' }}"
+              title="{{ 'Configured model: ' ~ model_name if llm_configured else 'No model configured; using deterministic retrieval' }}">
+          <span class="mode-dot" aria-hidden="true"></span>
+          <span>{{ ('Model · ' ~ model_name) if llm_configured else 'Offline retrieval' }}</span>
+        </span>
+        <button class="ghost-button" id="new-chat" type="button">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4h12v12H4zM7 10h6M10 7v6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          New chat
+        </button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="panel chat-panel" aria-labelledby="chat-title">
+        <div class="panel-header">
+          <div>
+            <p class="eyebrow">Data Literacy for Managers</p>
+            <h1 id="chat-title">Ask the course guide</h1>
+          </div>
+          <span class="guide-pill">Guide <strong>{{ guide_hash }}</strong></span>
+        </div>
+
+        <div class="chat-log" id="chat-log" aria-live="polite" aria-relevant="additions">
+          <article class="message assistant intro">
+            <div class="avatar" aria-hidden="true">K</div>
+            <div class="bubble">
+              <div class="message-label">Course assistant</div>
+              <p>Hi — I can answer questions about this course using only its six-section guide. If something isn't covered, I'll say so and point you to a mentor rather than guess.</p>
+              <div class="suggestions" aria-label="Example questions">
+                <button type="button" class="suggestion" data-question="How many attempts do I get on a quiz, and which score counts?">Quiz attempts</button>
+                <button type="button" class="suggestion" data-question="When will I get my certificate and does it expire?">Certificate timing</button>
+                <button type="button" class="suggestion" data-question="I need more time. Can I get an extension?">Extensions</button>
+                <button type="button" class="suggestion" data-question="A video will not play. Who do I contact?">Technical help</button>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <form class="composer" id="ask-form">
+          <label class="sr-only" for="question">Your question</label>
+          <div class="composer-box">
+            <textarea id="question" name="question" rows="2" maxlength="500"
+                      placeholder="Ask about deadlines, quizzes, certificates…" required></textarea>
+            <div class="composer-footer">
+              <div class="composer-tools">
+                <span class="char-count" id="char-count">0 / 500</span>
+                <label class="switch" title="Use the deterministic retrieval fallback instead of the configured model">
+                  <input type="checkbox" id="offline-toggle" {% if not llm_configured %}checked disabled{% endif %}>
+                  <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
+                  <span>Offline mode</span>
+                </label>
+              </div>
+              <button class="primary-button" id="ask-button" type="submit">
+                <span>Ask guide</span>
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+            </div>
+          </div>
+          <p class="fine-print">Only the course guide is used. Account-specific issues should go to a mentor or the Help button (§6).</p>
+        </form>
+      </section>
+
+      <aside class="rail" aria-label="Course tools">
+        <section class="panel access-panel" aria-labelledby="access-title">
+          <div class="panel-header compact">
+            <div>
+              <p class="eyebrow">Deterministic</p>
+              <h2 id="access-title">Access deadline</h2>
+            </div>
+            <span class="icon-badge" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 8v4.5l3 1.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            </span>
+          </div>
+          <p class="panel-copy">Calculate the 12-week access window, plus a used extension, without asking a model to count.</p>
+
+          <form id="access-form" class="access-form">
+            <label class="field">
+              <span>Enrolment date</span>
+              <input type="date" id="enrolled" name="enrolled" required>
+            </label>
+            <div class="field-grid">
+              <label class="field">
+                <span>As of <em>optional</em></span>
+                <input type="date" id="today" name="today" value="{{ today }}">
+              </label>
+              <label class="checkbox-field">
+                <input type="checkbox" id="extension-used">
+                <span class="checkbox-box" aria-hidden="true">
+                  <svg viewBox="0 0 12 12"><path d="M2.5 6.2 5 8.5l4.5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+                <span>Extension used</span>
+              </label>
+            </div>
+            <button class="secondary-button" type="submit">Check access</button>
+          </form>
+
+          <div id="access-result" class="access-result" aria-live="polite">
+            <p class="result-empty">Enter an enrolment date to see when access ends.</p>
+          </div>
+        </section>
+
+        <section class="panel guide-panel" aria-labelledby="guide-title">
+          <div class="panel-header compact">
+            <div>
+              <p class="eyebrow">Source of truth</p>
+              <h2 id="guide-title">What the guide covers</h2>
+            </div>
+            <span class="count-badge">{{ guide|length }}</span>
+          </div>
+          <p class="panel-copy">Six sections, pinned to this version. Answers must cite one of them.</p>
+
+          <div class="section-list">
+            {% for section in guide %}
+            <details class="guide-section">
+              <summary>
+                <span class="section-id">{{ section.id }}</span>
+                <span class="section-title">{{ section.title }}</span>
+                <span class="chevron" aria-hidden="true"></span>
+              </summary>
+              <p>{{ section.text }}</p>
+            </details>
+            {% endfor %}
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <footer class="footer">
+      <p>Local-first · citations and numbers are checked in code, not trusted to the model.</p>
+      <p>Guide {{ guide_hash }} · {{ guide|length }} sections</p>
+    </footer>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <noscript>
+    <div class="noscript">This dashboard needs JavaScript for asking questions. The CLI still works without it:
+      <code>python -m course_assistant ask "…"</code>
+    </div>
+  </noscript>
+
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</body>
+</html>
