@@ -39,6 +39,35 @@ def test_gibberish_returns_no_match() -> None:
 def test_tokenizer_joins_simple_plurals() -> None:
     assert "week" in tokenize("weeks")
     assert "quiz" in tokenize("quizzes")
+    assert tokenize("certificates") == tokenize("certificate")
+
+
+def test_how_many_modules_answer_contains_the_count() -> None:
+    result = extractive_answer("How many modules are there?")
+    assert result is not None
+    assert "six" in result[0].lower()
+
+
+def test_multi_part_question_keeps_the_retry_fact() -> None:
+    result = extractive_answer(
+        "What is the pass mark for the final project, and can I retry it?"
+    )
+    assert result is not None
+    assert "once" in result[0].lower()
+
+
+def test_certificate_question_keeps_delivery_and_expiry() -> None:
+    result = extractive_answer("When will I get my certificate and does it expire?")
+    assert result is not None
+    text = result[0].lower()
+    assert "5 working days" in text
+    assert "expire" in text
+
+
+def test_ended_access_question_keeps_the_cannot_rule() -> None:
+    result = extractive_answer("My access ended yesterday. Can I still get an extension?")
+    assert result is not None
+    assert "cannot" in result[0].lower()
 
 
 def test_extractive_answer_includes_citation() -> None:

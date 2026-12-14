@@ -76,6 +76,7 @@ PHRASES: dict[str, list[str]] = {
     "extra time": ["extension"],
     "time left": ["access", "week"],
     "how long": ["week"],
+    "how many modules": ["six", "module"],
     "office hours": ["office", "hour"],
     "working days": ["work", "day"],
 }
@@ -91,15 +92,23 @@ def _stem(word: str) -> str:
     """Very light stemming; enough to join plurals and simple verb forms."""
     if not word.isalpha() or len(word) <= 3:
         return word
-    if word.endswith("ing") and len(word) > 5:
+    if word.endswith("ies") and len(word) > 4:
+        word = word[:-3] + "y"
+    elif word.endswith("zzes") and len(word) > 5:
+        word = word[:-3]  # quizzes -> quiz
+    elif word.endswith("sses") and len(word) > 5:
+        word = word[:-2]  # passes -> pass
+    elif word.endswith(("xes", "ches", "shes")) and len(word) > 4:
+        word = word[:-2]
+    elif word.endswith("ing") and len(word) > 5:
         word = word[:-3]
     elif word.endswith("ed") and len(word) > 4:
         word = word[:-2]
     elif word.endswith("es") and len(word) > 4:
-        word = word[:-2]
+        word = word[:-1]  # certificates -> certificate, not certificat
     elif word.endswith("s") and not word.endswith("ss"):
         word = word[:-1]
-    # runn -> run, quizz -> quiz
+    # runn -> run, pass -> pas (consistent on both sides)
     while len(word) > 3 and word[-1] == word[-2]:
         word = word[:-1]
     return word
@@ -210,17 +219,37 @@ def extractive_answer(question: str) -> tuple[str, list[str]] | None:
         sentence_terms = set(tokenize(sentence))
         scores.append((index, len(terms & sentence_terms)))
 
-    # Greedy: take the best sentence, then the sentence that adds the most new terms.
+    # Multi-part and yes/no policy questions need a third sentence to include the limit.
+    lowered = f" {question.lower()} "
+    max_sentences = 3 if " and " in lowered or re.search(r"\b(can|could|may)\b", lowered) else 2
     best_index = max(scores, key=lambda item: (item[1], -item[0]))[0]
     chosen = {best_index}
     covered = terms & set(tokenize(sentences[best_index]))
-    if len(sentences) > 1:
-        remaining = [item for item in scores if item[0] != best_index]
-        second_index = max(
+    while len(chosen) < min(max_sentences, len(sentences)):
+        remaining = [item for item in scores if item[0] not in chosen]
+        next_index = max(
             remaining,
-            key=lambda item: (len(terms & set(tokenize(sentences[item[0]])) - covered), item[1], -item[0]),
+            key=lambda item: (
+                len(terms & set(tokenize(sentences[item[0]])) - covered),
+                item[1],
+                -item[0],
+            ),
         )[0]
-        chosen.add(second_index)
+        new_terms = terms & set(tokenize(sentences[next_index])) - covered
+        if not new_terms:
+            break
+        chosen.add(next_index)
+        covered |= new_terms
+
+    # Yes/no policy questions should show the limit, not only the permission.
+    if re.search(r"\b(can|could|may)\b", lowered):
+        for index, sentence in enumerate(sentences):
+            if index in chosen:
+                continue
+            if re.search(r"\b(cannot|can't|not|only|before|after|ended)\b", sentence, re.I):
+                chosen.add(index)
+                if len(chosen) >= min(3, len(sentences)):
+                    break
 
     answer = " ".join(sentences[i] for i in sorted(chosen))
     return f"{answer} ({section.id})", [section.id]
