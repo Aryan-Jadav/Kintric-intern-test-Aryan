@@ -1,0 +1,20 @@
+# Code review: enrolment queries and notification helper
+
+Thanks for putting this together. The PR is short, the two query functions return a clear shape, and the single-purpose functions made it easy to follow. I've ordered the comments by risk, starting with the two I'd want to settle before merge.
+
+| # | Severity | Lines | Finding | Suggested change |
+|---|---|---|---|---|
+| 1 | Blocker | 8, 19 | **SQL injection.** Both queries build SQL by concatenating caller-supplied values. A crafted learner or course id can change the query and read or alter other learners' enrolment records. That is personal data, so this is a security and privacy issue, not just a robustness one. | Could we use parameterised queries with `?` placeholders and pass the values as a tuple? It would be worth adding a test that passes a quote character and a classic injection string. Validating the inputs up front would help too. |
+| 2 | Blocker | 3 (used at 30) | **Hard-coded credential.** A live-looking API key is committed in source and sent as a bearer token. Once this is pushed, deleting it in a later commit does not remove it from git history. | I'd treat the key as compromised and rotate/revoke it. Load it from an environment variable or a secrets manager, add the local file to `.gitignore`, and add a secret-scanning check to CI. If the repository is shared, the history should be scrubbed as well. |
+| 3 | High | 32-33 | **Bare `except: pass`.** This swallows every failure, including `KeyboardInterrupt` and `SystemExit`. A learner would never learn that a notification failed, and there is nothing in the logs to debug. | Catch `requests.RequestException` specifically, log the failure (without the key or message body), and return or raise a clear result so the caller can retry. |
+| 4 | High | 29-31 | **No timeout and no status check.** One slow mail server can hang the whole process. A 4xx/5xx response is currently treated as success because the response is never checked. | Set a timeout, call `raise_for_status()`, and consider limited retries with backoff for transient errors. |
+| 5 | Medium | 5-25 | **No authorisation or input validation.** `get2` returns every learner for a course, and `d["learner"]` / `d["course"]` raise `KeyError` when input is missing. It is not clear who is allowed to call these functions. | Validate inputs before querying and enforce who may list a course's learners. If the access rule is still being decided, a short comment or TODO explaining the intended rule would make the gap visible. |
+| 6 | Medium | 8, 19, 12-13, 23-24 | **`SELECT *` plus magic indexes.** A schema change silently breaks the `r[1]`/`r[2]`/`r[3]` logic. Filtering "active" in Python also fetches rows that are then thrown away. | Select named columns (or use `sqlite3.Row`) and filter in SQL with `AND status = 'active'`. That makes the intent clear and lets the database do the work. |
+| 7 | Medium | 6, 17 | **Connections are never closed** and a new connection is opened on every call. Under load this can leak resources. | Use a context manager (`with`) for the connection, or a shared, managed connection with a clear lifetime. |
+| 8 | Low | 5-25 | **Duplication and naming.** `get` and `get2` are near copies, and the single-letter parameter `d` does not say what it contains. | Could we extract one helper such as `list_active_enrolments(by, value)`, or keep two small named functions? Type hints and a short docstring would make the contract obvious. |
+| 9 | Low | 1 | Multiple imports on one line; style only. | Separate the imports (PEP 8). |
+| 10 | Low | whole file | **No tests.** The current behaviour, especially the active filter and the failure path, is not protected against regressions. | Add tests for the active filter, an injection-shaped input, and a notify failure. A temporary SQLite database and a mocked HTTP call would keep them fast. |
+
+## Summary
+
+Blockers 1 and 2 need to be fixed before merge; the rest can follow in this PR or a small follow-up. Happy to pair on the parameterised queries or the credential rotation if that would help.
