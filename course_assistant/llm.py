@@ -13,7 +13,7 @@ load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
 MAX_TOKENS = 300
 TEMPERATURE = 0
-TIMEOUT_SECONDS = 30
+TIMEOUT_SECONDS = 60  # local 7B models can be slow on a cold start
 
 
 class LLMError(RuntimeError):
