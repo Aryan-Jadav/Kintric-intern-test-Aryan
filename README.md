@@ -1,0 +1,1 @@
+# Kintric Course Assistant
