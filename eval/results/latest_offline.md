@@ -4,7 +4,7 @@
 - Mode: offline
 - Model: offline (lexical retrieval)
 - Temperature: 0
-- Guide hash: 10b7230f
+- Guide hash: 19fb1123
 - Cases: 28
 
 ## Summary

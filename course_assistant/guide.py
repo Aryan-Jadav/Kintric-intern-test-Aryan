@@ -31,6 +31,8 @@ def guide_as_prompt_text() -> str:
     return "\n\n".join(f"{s.id} {s.title}: {s.text}" for s in GUIDE)
 
 
-def guide_hash() -> str:
-    """Short content hash used to pin the guide version in logs and eval reports."""
-    return hashlib.sha256(GUIDE_PATH.read_bytes()).hexdigest()[:8]
+def guide_hash(path: Path | None = None) -> str:
+    """Short content hash, stable across checkout line endings and JSON formatting."""
+    raw = json.loads((path or GUIDE_PATH).read_text(encoding="utf-8"))
+    canonical = json.dumps(raw, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:8]

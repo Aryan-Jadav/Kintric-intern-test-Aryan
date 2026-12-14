@@ -98,7 +98,7 @@ The runner writes `eval/results/latest_llm.md` and `eval/results/latest_offline.
 
 The committed full LLM run used **`llama3.2:3b`** through Ollama at `http://localhost:11434/v1`, temperature 0. I also spot-checked **`qwen2.5:7b-instruct`**: it answered correctly but took 66-108 seconds per warm request on this machine, so a 28-case run would exceed the time budget. The full 7B run was not committed.
 
-The guide version is pinned by `guide_hash = 10b7230f` in the evaluation reports.
+The guide version is pinned by `guide_hash = 19fb1123` in the evaluation reports. The hash is computed from the parsed JSON content, so it survives CRLF/LF checkout differences.
 
 ## Results
 

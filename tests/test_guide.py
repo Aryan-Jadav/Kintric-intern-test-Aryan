@@ -1,4 +1,7 @@
 """The guide must stay exactly the six supplied sections."""
+import json
+from pathlib import Path
+
 from course_assistant.guide import VALID_IDS, guide_as_prompt_text, guide_hash, load_guide
 
 
@@ -25,3 +28,14 @@ def test_hash_is_short_and_stable() -> None:
     first = guide_hash()
     assert len(first) == 8
     assert first == guide_hash()
+
+
+def test_hash_ignores_line_endings_and_json_formatting(tmp_path: Path) -> None:
+    sections = [{"id": s.id, "title": s.title, "text": s.text} for s in load_guide()]
+    pretty = tmp_path / "pretty.json"
+    pretty.write_text(json.dumps(sections, indent=2).replace("\n", "\r\n"), encoding="utf-8", newline="")
+    compact = tmp_path / "compact.json"
+    compact.write_text(
+        json.dumps(sections, sort_keys=True, separators=(",", ":")), encoding="utf-8"
+    )
+    assert guide_hash(pretty) == guide_hash(compact) == guide_hash()
